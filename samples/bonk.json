@@ -1,0 +1,217 @@
+{
+  "token": {
+    "id": "bonk",
+    "symbol": "BONK",
+    "name": "Bonk",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "via": "search"
+  },
+  "as_of": "2026-12-08T06:25:01+00:00",
+  "price": 1.95e-06,
+  "market_cap": 171439574,
+  "fdv": 171439574,
+  "adv": 20432013,
+  "adv_source": "coingecko",
+  "turnover": 0.11917909338715459,
+  "change_24h": 0.0070024,
+  "change_30d": -0.3003981,
+  "sigma_daily": 0.054695958025601094,
+  "max_drawdown_30d": -0.3970630973958089,
+  "liquidity_usd": 710657.578,
+  "pools": [
+    {
+      "name": "Bonk / SOL",
+      "dex": "orca",
+      "reserve_usd": 188105.9147,
+      "price_usd": "0.000001948517367",
+      "volume_24h": 410571.866701214,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / USDC",
+      "dex": "meteora",
+      "reserve_usd": 187226.6332,
+      "price_usd": "0.000001942695567",
+      "volume_24h": 187330.223599355,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / SOL",
+      "dex": "orca",
+      "reserve_usd": 80777.5909,
+      "price_usd": "0.0000019304342",
+      "volume_24h": 542.3435339597,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / USDC",
+      "dex": "zerofi",
+      "reserve_usd": 62109.6009,
+      "price_usd": "0.000001927949403",
+      "volume_24h": 165536.661388111,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / SOL",
+      "dex": "orca",
+      "reserve_usd": 48585.6918,
+      "price_usd": "0.000001954496331",
+      "volume_24h": 6468.9848765316,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / SOL",
+      "dex": "meteora",
+      "reserve_usd": 31271.3004,
+      "price_usd": "0.000001947758299",
+      "volume_24h": 9122.6339172055,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / USDC",
+      "dex": "orca",
+      "reserve_usd": 30530.5267,
+      "price_usd": "0.000001953469074",
+      "volume_24h": 1280.2330287124,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / SOL 0.25%",
+      "dex": "raydium-clmm",
+      "reserve_usd": 19387.3196,
+      "price_usd": "0.000001942020185",
+      "volume_24h": 4645.7554851126,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / USDC",
+      "dex": "raydium",
+      "reserve_usd": 19322.2548,
+      "price_usd": "0.000001953324704",
+      "volume_24h": 2165.6301604659,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / SOL",
+      "dex": "meteora",
+      "reserve_usd": 12672.199,
+      "price_usd": "0.00000194890708",
+      "volume_24h": 690.7440630845,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / SOL",
+      "dex": "raydium",
+      "reserve_usd": 11017.6995,
+      "price_usd": "0.000001952168938",
+      "volume_24h": 1130.731643635,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / USDC",
+      "dex": "meteora",
+      "reserve_usd": 6076.679,
+      "price_usd": "0.000001952561652",
+      "volume_24h": 515.1142478362,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / SOL",
+      "dex": "meteora",
+      "reserve_usd": 4916.9254,
+      "price_usd": "0.000001953488864",
+      "volume_24h": 2229.9401009061,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / SOL",
+      "dex": "meteora",
+      "reserve_usd": 3919.2049,
+      "price_usd": "0.000001940392274",
+      "volume_24h": 1909.1090528249,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / FSG",
+      "dex": "raydium",
+      "reserve_usd": 2788.0642,
+      "price_usd": "0.000001944443757",
+      "volume_24h": 55532.7265683717,
+      "token_side": "base"
+    },
+    {
+      "name": "Bonk / USDC",
+      "dex": "raydium-clmm",
+      "reserve_usd": 1949.973,
+      "price_usd": "0.000001945447214",
+      "volume_24h": 1333.7134456949,
+      "token_side": "base"
+    }
+  ],
+  "pools_count": 16,
+  "liquidity_basis": "base",
+  "pools_seen": 20,
+  "holder_count": 1015276,
+  "top10_share": 0.41052700000000003,
+  "top10_source": "coingecko-onchain",
+  "mint_authority": null,
+  "freeze_authority": null,
+  "authority_source": "solana-rpc",
+  "plan": {
+    "position_usd": 5000.0,
+    "adv_usd": 20432013,
+    "liquidity_usd": 710657.578,
+    "pool_share": 0.007035737259105116,
+    "immediate_impact_pct": 0.014071474518210232,
+    "daily_capacity_usd": 2043201.3,
+    "days_to_exit": 0.002447140181439783,
+    "participation": 0.1,
+    "sigma_daily": 0.054695958025601094,
+    "sigma_assumed": null,
+    "spread_bps": 30.0,
+    "tranche_impact_bps": 172.96380616586575,
+    "timing_risk_bps": 27.057312504487953,
+    "cost_breakdown_bps": {
+      "spread": 30.0,
+      "tranche_impact": 172.96380616586575,
+      "timing_risk": 27.057312504487953
+    },
+    "cost_bps": 230.0211186703537,
+    "cost_usd": 115.01055933517685,
+    "liquidity_1pct_usd": 7106.57578
+  },
+  "score": 71.4,
+  "confidence": 1.0,
+  "missing": [],
+  "verdict": "You can get out.",
+  "components": {
+    "depth": 57.6,
+    "turnover": 88.8,
+    "concentration": 81.6,
+    "authority": 100.0,
+    "drawdown": 50.4
+  },
+  "weights": {
+    "depth": 0.3,
+    "turnover": 0.18,
+    "concentration": 0.2,
+    "authority": 0.16,
+    "drawdown": 0.16
+  },
+  "assumptions": {
+    "tranche_of_adv": 0.1,
+    "spread_bps": 30.0,
+    "sigma_fallback": 0.05,
+    "component_floor": 0.5
+  },
+  "sources": {
+    "market": "https://pro-api.coingecko.com/api/v3/coins/bonk?community_data=false&developer_data=false&localization=false&market_data=true&sparkline=false&tickers=false",
+    "token_info": "https://pro-api.coingecko.com/api/v3/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/info",
+    "chart": "https://pro-api.coingecko.com/api/v3/coins/bonk/market_chart?days=30&interval=daily&vs_currency=usd",
+    "mint": "https://api.mainnet-beta.solana.com",
+    "holders_rpc": "unavailable (429)",
+    "pools": "https://pro-api.coingecko.com/api/v3/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/pools?page=1"
+  },
+  "data_plan": "pro",
+  "window_days": 30
+}

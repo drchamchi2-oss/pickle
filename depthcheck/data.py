@@ -55,6 +55,11 @@ def configure(config: Config) -> None:
     _last_call["t"] = 0.0
 
 
+def set_plan(plan: str | None) -> None:
+    """Pin the plan auto-detection settled on (``None`` to re-detect)."""
+    _PLAN["resolved"] = plan if plan in ("demo", "pro") else None
+
+
 # ---------------------------------------------------------------- plan handling
 def active_plan() -> str:
     """Which CoinGecko API a call would go to right now."""
@@ -125,11 +130,11 @@ def _throttle() -> None:
 
 
 def _request(url: str, data: bytes | None = None, headers: dict | None = None,
-             tries: int = 4) -> Any:
+             tries: int = 4, base_delay: float = 2.0) -> Any:
     hdrs = {"User-Agent": "depthcheck/0.2 (+https://github.com/)", "Accept": "application/json"}
     if headers:
         hdrs.update(headers)
-    delay = 2.0
+    delay = base_delay
     last: Exception | None = None
     for attempt in range(max(1, tries)):
         _throttle()
@@ -161,6 +166,21 @@ def _request(url: str, data: bytes | None = None, headers: dict | None = None,
     raise FetchError(url, "retry-exhausted", str(last or ""))
 
 
+def _is_key_mismatch(exc: FetchError) -> bool:
+    """True when the failure is 'this key belongs to the other API', not 'bad request'.
+
+    CoinGecko answers a pro key sent to the demo host with 400 / error_code 10010
+    and a message telling you to change the root URL; a demo key sent to the pro
+    host is a 401. Both mean: try the other API.
+    """
+    if exc.status in (401, 403):
+        return True
+    if exc.status == 400:
+        detail = (exc.detail or "").lower()
+        return "10010" in detail or "pro-api.coingecko.com" in detail or "pro api" in detail
+    return False
+
+
 def cg(path: str, params: dict | None = None, ttl: float = 60.0) -> tuple[Any, str]:
     """GET a CoinGecko path. Returns ``(payload, url_without_key)``.
 
@@ -180,7 +200,7 @@ def cg(path: str, params: dict | None = None, ttl: float = 60.0) -> tuple[Any, s
     try:
         payload = _request(url, headers=headers)
     except FetchError as exc:
-        if exc.status in (401, 403) and CONFIG.plan == "auto" and plan == "pro":
+        if CONFIG.plan == "auto" and plan == "pro" and _is_key_mismatch(exc):
             _PLAN["resolved"] = "demo"
             return cg(path, params, ttl)
         raise
@@ -194,7 +214,8 @@ def solana(method: str, params: list, ttl: float = 300.0) -> tuple[Any, str]:
     if cached is not _MISS:
         return cached, CONFIG.rpc_url
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
-    payload = _request(CONFIG.rpc_url, data=body, headers={"Content-Type": "application/json"}, tries=3)
+    payload = _request(CONFIG.rpc_url, data=body, headers={"Content-Type": "application/json"},
+                       tries=2, base_delay=1.0)
     if not isinstance(payload, dict):
         raise FetchError(CONFIG.rpc_url, "bad-response", method)
     if payload.get("error"):
@@ -225,6 +246,21 @@ def _num(value: Any) -> float | None:
         return None
 
 
+def _authority(value: Any) -> str | None:
+    """Normalise an authority field to an address or None (revoked).
+
+    GeckoTerminal reports a revoked authority as the string ``"no"``; the Solana RPC
+    reports it as JSON ``null``. Treating ``"no"`` as an address would score every
+    safe token as if its mint could still be inflated.
+    """
+    if value is None or value is False:
+        return None
+    text = str(value).strip()
+    if text.lower() in ("", "no", "none", "null", "false", "revoked", "0"):
+        return None
+    return text
+
+
 def onchain_token_info(mint: str) -> tuple[dict, str]:
     """Holder distribution, authorities and the CoinGecko id for a Solana mint."""
     base, headers = _onchain_target()
@@ -244,8 +280,8 @@ def onchain_token_info(mint: str) -> tuple[dict, str]:
         "top10_pct": (top10 / 100.0) if top10 is not None else None,
         "top20_pct": ((top10 or 0.0) + next10) / 100.0 if (top10 is not None and next10 is not None) else None,
         "holders_updated": holders.get("last_updated"),
-        "mint_authority": attrs.get("mint_authority"),
-        "freeze_authority": attrs.get("freeze_authority"),
+        "mint_authority": _authority(attrs.get("mint_authority")),
+        "freeze_authority": _authority(attrs.get("freeze_authority")),
         "authority_known": ("mint_authority" in attrs) or ("freeze_authority" in attrs),
         "coingecko_coin_id": attrs.get("coingecko_coin_id"),
         "symbol": attrs.get("symbol"),
@@ -257,7 +293,14 @@ def onchain_token_info(mint: str) -> tuple[dict, str]:
 
 
 def onchain_pools(mint: str, limit: int = 20) -> tuple[dict, str]:
-    """Deepest pools for a mint: the ceiling on how much can leave in one trade."""
+    """Deepest pools for a mint: the ceiling on how much can leave in one trade.
+
+    Only pools where this mint is the *base* token count. A pool quoted in the token
+    (``MONERO / SOL`` when the token is SOL) does not sell your token: its reserve is
+    the other asset's market, and counting it makes a major quote asset look
+    bottomless. If the record holds no base-side pool at all, every pool is used and
+    ``liquidity_basis`` says so.
+    """
     base, headers = _onchain_target()
     url = f"{base}/networks/solana/tokens/{mint}/pools?page=1"
     cache_key = f"onchain|pools|{mint}|{limit}"
@@ -265,25 +308,33 @@ def onchain_pools(mint: str, limit: int = 20) -> tuple[dict, str]:
     if cached is not _MISS:
         return cached, url
     payload = _request(url, headers=headers, tries=3)
+    base_id = f"solana_{mint}"
     pools: list[dict] = []
-    for entry in (payload.get("data") or [])[:limit]:
+    for entry in payload.get("data") or []:
         attrs = entry.get("attributes") or {}
         volume = attrs.get("volume_usd") or {}
         relationships = entry.get("relationships") or {}
         dex = ((relationships.get("dex") or {}).get("data") or {}).get("id")
+        base_token = ((relationships.get("base_token") or {}).get("data") or {}).get("id")
         pools.append({
             "name": attrs.get("name"),
             "dex": dex,
             "reserve_usd": _num(attrs.get("reserve_in_usd")) or 0.0,
             "price_usd": attrs.get("base_token_price_usd"),
             "volume_24h": _num(volume.get("h24")) or 0.0,
+            "token_side": "base" if base_token == base_id else "quote",
         })
-    pools.sort(key=lambda p: p["reserve_usd"], reverse=True)
+    base_side = [p for p in pools if p["token_side"] == "base"]
+    selected = base_side or pools
+    selected.sort(key=lambda p: p["reserve_usd"], reverse=True)
+    selected = selected[:limit]
     out = {
-        "pools": pools,
-        "count": len(pools),
-        "total_reserve_usd": sum(p["reserve_usd"] for p in pools),
-        "total_volume_24h": sum(p["volume_24h"] for p in pools),
+        "pools": selected,
+        "count": len(selected),
+        "total_reserve_usd": sum(p["reserve_usd"] for p in selected),
+        "total_volume_24h": sum(p["volume_24h"] for p in selected),
+        "liquidity_basis": "base" if base_side else "any",
+        "pools_seen": len(pools),
     }
     _cache_put(cache_key, out)
     return out, url
@@ -310,6 +361,11 @@ def resolve_token(query: str, require_solana: bool = False) -> dict:
     A mint address is checked against the chain, not against a search result: a
     ticker search for a 43-character address returns noise, and naming the report
     after the wrong coin is worse than saying nothing.
+
+    With ``require_solana`` a ticker whose first hits are other chains is walked
+    over (up to three) and the query itself is tried as a coin id, because an id
+    like ``catcoin-6`` is not always in the search index. A market payload already
+    fetched on the way is handed back as ``_market`` so the caller need not ask twice.
     """
     q = (query or "").strip()
     if not q:
@@ -318,36 +374,46 @@ def resolve_token(query: str, require_solana: bool = False) -> dict:
         try:
             mint_info(q)
             return {"id": None, "symbol": "", "name": "", "mint": q, "via": "mint"}
-        except FetchError:
-            pass  # not a mint account; maybe it is a long coin id
+        except FetchError as exc:
+            if exc.status != "not-a-mint":
+                # The address looks like a mint but the chain did not answer: say that
+                # instead of pretending nothing matched the query.
+                raise ResolutionError(
+                    f"Could not read mint {q} from Solana ({exc.status}). Try again in a moment, "
+                    "or point SOLANA_RPC_URL at a keyed RPC.") from exc
     hits = _search(q)
-    if require_solana:
-        for hit in hits[:3]:
-            try:
-                market, url = coin_market(hit["id"])
-            except FetchError:
-                continue
-            mint = (market.get("platforms") or {}).get("solana")
-            if mint:
-                return {"id": hit["id"], "symbol": (hit.get("symbol") or "").upper(),
-                        "name": hit.get("name") or hit["id"], "mint": mint, "via": "search",
-                        "_market": market, "_market_url": url}
-        if hits:
-            first = hits[0]
-            raise ResolutionError(
-                f"{first.get('name')} ({str(first.get('symbol') or '').upper()}) has no Solana mint on record, "
-                "and DepthCheck only scores SPL tokens. Try a Solana token ticker or paste the mint address.")
-        raise ResolutionError(f"No CoinGecko coin matches '{q}'.")
-    if hits:
-        best = hits[0]
-        return {"id": best["id"], "symbol": (best.get("symbol") or "").upper(),
-                "name": best.get("name") or best["id"], "mint": None, "via": "search"}
+    for hit in (hits[:3] if require_solana else hits[:1]):
+        try:
+            market, url = coin_market(hit["id"])
+        except FetchError:
+            continue
+        mint = (market.get("platforms") or {}).get("solana")
+        if mint or not require_solana:
+            return {"id": hit["id"], "symbol": (hit.get("symbol") or "").upper(),
+                    "name": hit.get("name") or hit["id"], "mint": mint, "via": "search",
+                    "_market": market, "_market_url": url}
+    # The query may be a coin id that search does not index ("catcoin-6").
+    market = url = None
     try:
-        coin, _ = cg(f"/coins/{urllib.parse.quote(q)}", _COIN_PARAMS, ttl=3600)
-    except FetchError as exc:
-        raise ResolutionError(f"No CoinGecko coin or Solana mint matches '{q}'.") from exc
-    return {"id": coin["id"], "symbol": (coin.get("symbol") or "").upper(),
-            "name": coin.get("name") or coin["id"], "mint": None, "via": "id"}
+        market, url = coin_market(q)
+    except FetchError:
+        market = None
+    if market is not None:
+        mint = (market.get("platforms") or {}).get("solana")
+        if mint or not require_solana:
+            return {"id": market.get("id") or q, "symbol": (market.get("symbol") or "").upper(),
+                    "name": market.get("name") or q, "mint": mint, "via": "id",
+                    "_market": market, "_market_url": url}
+        if require_solana:
+            raise ResolutionError(
+                f"{market.get('name') or q} ({str(market.get('symbol') or '').upper()}) has no Solana mint "
+                "on record, and DepthCheck only scores SPL tokens. Try a Solana token ticker or paste the mint address.")
+    if hits:
+        first = hits[0]
+        raise ResolutionError(
+            f"{first.get('name')} ({str(first.get('symbol') or '').upper()}) has no Solana mint on record, "
+            "and DepthCheck only scores SPL tokens. Try a Solana token ticker or paste the mint address.")
+    raise ResolutionError(f"No CoinGecko coin or Solana mint matches '{q}'.")
 
 
 _COIN_PARAMS = {

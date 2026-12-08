@@ -90,7 +90,11 @@ def exit_plan(position_usd: float, adv_usd: float | None, liquidity_usd: float |
     pool_share = (position_usd / liquidity_usd) if liquidity_usd and liquidity_usd > 0 else None
     immediate_impact = (2 * pool_share) if pool_share is not None else None
 
-    if adv_usd and adv_usd > 0:
+    if position_usd <= 0:
+        # Nothing to sell: no impact, no time, no cost. (A cost in basis points of a
+        # zero position would otherwise be a big number multiplied by zero.)
+        capacity = days = participation = tranche_bps = timing_bps = 0.0
+    elif adv_usd and adv_usd > 0:
         capacity = adv_usd * tranche
         days = position_usd / capacity
         participation = tranche
@@ -99,7 +103,10 @@ def exit_plan(position_usd: float, adv_usd: float | None, liquidity_usd: float |
     else:
         capacity = days = participation = tranche_bps = timing_bps = None
 
-    total_bps = (spread_bps + (tranche_bps or 0.0) + (timing_bps or 0.0)) if tranche_bps is not None else None
+    spread_eff = spread_bps if position_usd > 0 else 0.0
+    total_bps = (spread_eff + (tranche_bps or 0.0) + (timing_bps or 0.0)) if tranche_bps is not None else None
+    if position_usd <= 0:
+        total_bps = 0.0
     return {
         "position_usd": position_usd,
         "adv_usd": adv_usd,
@@ -111,10 +118,10 @@ def exit_plan(position_usd: float, adv_usd: float | None, liquidity_usd: float |
         "participation": participation,
         "sigma_daily": sigma,
         "sigma_assumed": 0.05 if sigma is None else None,
-        "spread_bps": spread_bps,
+        "spread_bps": spread_eff,
         "tranche_impact_bps": tranche_bps,
         "timing_risk_bps": timing_bps,
-        "cost_breakdown_bps": {"spread": spread_bps, "tranche_impact": tranche_bps, "timing_risk": timing_bps},
+        "cost_breakdown_bps": {"spread": spread_eff, "tranche_impact": tranche_bps, "timing_risk": timing_bps},
         "cost_bps": total_bps,
         "cost_usd": (position_usd * total_bps / 10_000) if total_bps is not None else None,
         "liquidity_1pct_usd": (liquidity_usd * 0.01) if liquidity_usd else None,
@@ -222,6 +229,8 @@ def analyse(token: dict, market: dict | None, chart: dict | None, mint: dict | N
         "turnover": turnover, "change_24h": chg_24h, "change_30d": chg_30d,
         "sigma_daily": sigma, "max_drawdown_30d": drawdown,
         "liquidity_usd": liquidity, "pools": pools, "pools_count": pool_block.get("count"),
+        "liquidity_basis": pool_block.get("liquidity_basis"),
+        "pools_seen": pool_block.get("pools_seen"),
         "holder_count": info.get("holders_count"), "top10_share": top10_share,
         "top10_source": top10_source,
         "mint_authority": mint_authority, "freeze_authority": freeze_authority,

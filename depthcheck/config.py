@@ -112,10 +112,13 @@ class Config:
     @classmethod
     def from_env(cls, environ: dict[str, str] | None = None, env_file: str | None = None,
                  load_env_file: bool = True) -> "Config":
+        loaded_from = env_file or ""
         if environ is None:
             environ = os.environ
             if load_env_file:
-                load_dotenv(env_file, environ)
+                path = env_file or environ.get("DEPTHCHECK_ENV_FILE") or DEFAULT_ENV_FILE
+                if load_dotenv(path, environ):
+                    loaded_from = path
         plan = (environ.get("COINGECKO_PLAN") or "auto").strip().lower()
         if plan not in PLANS:
             plan = "auto"
@@ -133,6 +136,7 @@ class Config:
             min_interval=_float_or_none(environ.get("DEPTHCHECK_MIN_INTERVAL")),
             cache_dir=cache_dir,
             timeout=timeout,
+            env_file=loaded_from,
         )
 
     # -- derived values ----------------------------------------------------
