@@ -29,6 +29,9 @@ chart looks like the first one's, and the exit is not there. The second run also
 shows the part a chart hides best: once you are 73 days away from flat, the price
 can move about ±100% (one sigma) while you wait, so **the exit is the loss**.
 
+Built for the CoinGecko API × Superteam **Long Tail** hackathon (AI Agents track),
+entirely inside the 1–15 Dec 2026 build window: no code predates it.
+
 ### What it looks like
 
 Actual output of the three commands above, rendered to PNG (the terminal run is the
