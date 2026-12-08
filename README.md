@@ -29,6 +29,15 @@ chart looks like the first one's, and the exit is not there. The second run also
 shows the part a chart hides best: once you are 73 days away from flat, the price
 can move about ±100% (one sigma) while you wait, so **the exit is the loss**.
 
+### What it looks like
+
+Actual output of the three commands above, rendered to PNG (the terminal run is the
+product's primary surface; each memo prints the API call behind every figure).
+
+| BONK, $5k — exits clean | CAT, $5k — the exit is the loss | A raw mint address, $25k |
+| --- | --- | --- |
+| ![BONK exit check](docs/images/cli-bonk.png) | ![CAT exit check](docs/images/cli-cat.png) | ![mint-address check](docs/images/cli-mint-25k.png) |
+
 ## Why this is not another price dashboard
 
 | Question | Where the answer comes from |
@@ -164,4 +173,4 @@ endpoints. No network access required.
   the holder leg comes from CoinGecko's on-chain distribution instead.
 
 Data: [CoinGecko API](https://www.coingecko.com/en/api) and Solana mainnet RPC.
-Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Samples: [SAMPLE-OUTPUTS.md](SAMPLE-OUTPUTS.md).
+Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Samples: [SAMPLE-OUTPUTS.md](SAMPLE-OUTPUTS.md). Terminal captures: [docs/images/](docs/images/).

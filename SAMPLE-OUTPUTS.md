@@ -237,9 +237,20 @@ $ python app.py check soil --size 1000
 error: Soil (SOIL) has no Solana mint on record, and DepthCheck only scores SPL tokens. Try a Solana token ticker or paste the mint address.
 ```
 
+## Terminal captures
+
+Recorded from the same build (`docs/images/`):
+
+| Call | Capture |
+| --- | --- |
+| `python app.py check BONK --size 5000` | ![BONK $5,000](docs/images/cli-bonk.png) |
+| `python app.py check catcoin-6 --size 5000` | ![CAT $5,000](docs/images/cli-cat.png) |
+| `python app.py check DezXAZ8...B263 --size 25000` | ![BONK $25,000](docs/images/cli-mint-25k.png) |
+
+The web UI is the same report rendered as HTML and is exercised by the HTTP tests;
+the captures above are the terminal memo.
+
 ## What is not in these samples
 
-- No screenshots: this workspace has no browser binary for local pages. The UI is
-  the same report rendered as HTML and is exercised by the HTTP tests.
 - The 20-pool page is a lower bound on liquidity, so all impact numbers are the
   pessimistic case.
